@@ -251,13 +251,15 @@ const meanDelta = finiteDeltas.length ? finiteDeltas.reduce((a, b) => a + b, 0) 
 // Cases whose SCORE was missing/malformed produce a NaN delta and drop out of
 // the mean — surface that count so a model can't hide failures behind a low mean.
 const unscored = cases.length - finiteDeltas.length;
-const cost = COST_PER_RUN_USD[model];
+// Replay reads recorded fixtures: no model call, so it is exactly $0 regardless
+// of the model id. Only live runs depend on the (still empty) rate table.
+const cost = mode === 'replay' ? 0 : COST_PER_RUN_USD[model];
 
 console.log('\n  ── summary ──');
 console.log(`  archetype agreement : ${(agreement * 100).toFixed(0)}%  (gate ≥ ${(MIN_ARCHETYPE_AGREEMENT * 100).toFixed(0)}%)`);
 console.log(`  mean |Δscore|       : ${Number.isFinite(meanDelta) ? meanDelta.toFixed(2) : 'n/a'}  over ${finiteDeltas.length}/${cases.length} scored${unscored ? ` (${unscored} unscored)` : ''}  (tolerance ±${SCORE_TOLERANCE})`);
 if (mode === 'live') console.log(`  median latency      : ${median(latencies)}ms`);
-console.log(`  est. $/run          : ${cost != null ? `$${cost}` : 'n/a — TODO(#1354)'}`);
+console.log(`  est. $/run          : ${cost != null ? `$${cost}${mode === 'replay' ? ' (replay)' : ''}` : 'n/a — TODO(#1354)'}`);
 
 const passed = agreement >= MIN_ARCHETYPE_AGREEMENT;
 console.log(`\n  ${passed ? '✅ PASS' : '❌ FAIL'} — archetype agreement ${passed ? 'meets' : 'below'} gate\n`);
